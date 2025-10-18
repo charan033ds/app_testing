@@ -164,8 +164,8 @@ class AutoUploaderApp(ctk.CTk):
         if not self.selected_file_path:
             return
             
-        self.log_message("🔍 Analyzing project with AI...", "info")
-        self.update_ui_state(analyzing=True)
+        self.after(0, lambda: self.log_message("🔍 Analyzing project with AI...", "info"))
+        self.after(0, lambda: self.update_ui_state(analyzing=True))
         
         try:
             file_content = self.file_analyzer.read_file(self.selected_file_path)
@@ -174,28 +174,30 @@ class AutoUploaderApp(ctk.CTk):
             analysis = self.ai_handler.analyze_project(file_content, file_name)
             
             if analysis:
-                self.update_idletasks()
-                self.title_entry.delete(0, "end")
-                self.title_entry.insert(0, analysis.get("title", ""))
-                
-                self.description_text.configure(state="normal", text_color="white")
-                self.description_text.delete("1.0", "end")
-                self.description_text.insert("1.0", analysis.get("description", ""))
-                
-                self.repo_entry.delete(0, "end")
-                self.repo_entry.insert(0, analysis.get("repo_name", ""))
-                
-                self.linkedin_text.configure(state="normal", text_color="white")
-                self.linkedin_text.delete("1.0", "end")
-                self.linkedin_text.insert("1.0", analysis.get("linkedin_post", ""))
-                
-                self.log_message("✅ AI analysis complete! Review and edit fields if needed.", "success")
+                self.after(0, lambda a=analysis: self._update_analysis_ui(a))
             else:
-                self.log_message("❌ AI analysis failed. Please check your API key.", "error")
+                self.after(0, lambda: self.log_message("❌ AI analysis failed. Please check your API key.", "error"))
         except Exception as e:
-            self.log_message(f"❌ Error analyzing file: {str(e)}", "error")
+            self.after(0, lambda e=e: self.log_message(f"❌ Error analyzing file: {str(e)}", "error"))
         finally:
-            self.update_ui_state(analyzing=False)
+            self.after(0, lambda: self.update_ui_state(analyzing=False))
+    
+    def _update_analysis_ui(self, analysis):
+        self.title_entry.delete(0, "end")
+        self.title_entry.insert(0, analysis.get("title", ""))
+        
+        self.description_text.configure(state="normal", text_color="white")
+        self.description_text.delete("1.0", "end")
+        self.description_text.insert("1.0", analysis.get("description", ""))
+        
+        self.repo_entry.delete(0, "end")
+        self.repo_entry.insert(0, analysis.get("repo_name", ""))
+        
+        self.linkedin_text.configure(state="normal", text_color="white")
+        self.linkedin_text.delete("1.0", "end")
+        self.linkedin_text.insert("1.0", analysis.get("linkedin_post", ""))
+        
+        self.log_message("✅ AI analysis complete! Review and edit fields if needed.", "success")
     
     def start_upload(self):
         if not self.selected_file_path:
@@ -218,44 +220,44 @@ class AutoUploaderApp(ctk.CTk):
         ).start()
     
     def upload_process(self, title, description, repo_name, linkedin_post):
-        self.update_ui_state(uploading=True)
+        self.after(0, lambda: self.update_ui_state(uploading=True))
         
         try:
-            self.log_message("🔧 Creating GitHub repository...", "info")
+            self.after(0, lambda: self.log_message("🔧 Creating GitHub repository...", "info"))
             repo_created = self.github_handler.create_repo(repo_name, description)
             
             if not repo_created:
-                self.log_message("❌ Failed to create GitHub repo. Check your token and username.", "error")
-                self.update_ui_state(uploading=False)
+                self.after(0, lambda: self.log_message("❌ Failed to create GitHub repo. Check your token and username.", "error"))
+                self.after(0, lambda: self.update_ui_state(uploading=False))
                 return
             
-            self.log_message("✅ GitHub repository created successfully!", "success")
+            self.after(0, lambda: self.log_message("✅ GitHub repository created successfully!", "success"))
             
-            self.log_message("📤 Uploading file to GitHub...", "info")
+            self.after(0, lambda: self.log_message("📤 Uploading file to GitHub...", "info"))
             file_uploaded = self.github_handler.upload_file(
                 repo_name,
                 self.selected_file_path
             )
             
             if file_uploaded:
-                self.log_message("✅ File uploaded to GitHub!", "success")
+                self.after(0, lambda: self.log_message("✅ File uploaded to GitHub!", "success"))
             else:
-                self.log_message("⚠️ File upload had issues, but repo was created.", "warning")
+                self.after(0, lambda: self.log_message("⚠️ File upload had issues, but repo was created.", "warning"))
             
-            self.log_message("📱 Posting to LinkedIn...", "info")
+            self.after(0, lambda: self.log_message("📱 Posting to LinkedIn...", "info"))
             linkedin_posted = self.linkedin_handler.post_update(linkedin_post)
             
             if linkedin_posted:
-                self.log_message("✅ Posted to LinkedIn successfully!", "success")
+                self.after(0, lambda: self.log_message("✅ Posted to LinkedIn successfully!", "success"))
             else:
-                self.log_message("⚠️ LinkedIn posting failed. Check your access token.", "warning")
+                self.after(0, lambda: self.log_message("⚠️ LinkedIn posting failed. Check your access token.", "warning"))
             
-            self.log_message("🎉 Upload complete! Your project is live!", "success")
+            self.after(0, lambda: self.log_message("🎉 Upload complete! Your project is live!", "success"))
             
         except Exception as e:
-            self.log_message(f"❌ Upload error: {str(e)}", "error")
+            self.after(0, lambda e=e: self.log_message(f"❌ Upload error: {str(e)}", "error"))
         finally:
-            self.update_ui_state(uploading=False)
+            self.after(0, lambda: self.update_ui_state(uploading=False))
     
     def log_message(self, message, level="info"):
         self.log_text.configure(state="normal")
